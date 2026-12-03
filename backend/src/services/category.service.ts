@@ -3,10 +3,6 @@ import { Category } from "../models/Category";
 import { ConflictError, NotFoundError } from "../shared/errors";
 import { NovaCategoria } from "../schemas/category.schema";
 
-interface updateCategoryDTO {
-    name?: string;
-}
-
 export class CategoryService {
     private categoryRepository = AppDataSource.getRepository(Category);
 

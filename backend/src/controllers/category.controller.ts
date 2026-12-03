@@ -6,9 +6,9 @@ import { idParamsSchema, categorySchema } from "../schemas/category.schema";
 export class CategoryController {
     private categoryService = new CategoryService();
 
-    list = async (req: Request, res: Response): Promise<Response> => {
+    list = async (_req: Request, res: Response) => {
         const categories = await this.categoryService.findAll();
-        return res.status(200).json(categories);
+        res.status(200).json(categories);
     };
 
     getById = async (req: Request, res: Response) => {
@@ -27,7 +27,7 @@ export class CategoryController {
         const { id } = parse(idParamsSchema, req.params);
         const dados = parse(categorySchema.partial(), req.body);
         const category = await this.categoryService.update(id, dados);
-        res.json(category);
+        res.status(200).json(category);
     };
 
     delete = async (req: Request, res: Response) => {

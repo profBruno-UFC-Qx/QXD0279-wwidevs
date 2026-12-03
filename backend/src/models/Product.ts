@@ -9,8 +9,8 @@ export class Product {
     @Column({ type: 'varchar' })
     name: string;
 
-    @Column({ type: 'int', name: 'category_id' })
-    categoryId: number;
+    @Column({ type: 'int', name: 'category_id', nullable: true })
+    categoryId: number | null;
 
     @Column({ type: 'decimal', precision: 10, scale: 2 })
     price: number;
@@ -21,7 +21,10 @@ export class Product {
     @Column({ type: 'boolean', default: true})
     active: boolean;
 
-    @ManyToOne(() => Category, (category) => category.products)
+    @ManyToOne(() => Category, { onDelete: 'SET NULL', nullable: true })
     @JoinColumn({ name: 'category_id' })
-    category: Category;
+    category!: Category | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    imageUrl?: string; 
 }
