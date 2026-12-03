@@ -18,9 +18,9 @@ const routes = [
         component: HomeView,
     },
     {
-      path:'/login',
-      name: 'login',
-      component: LoginView,
+        path:'/login',
+        name: 'login',
+        component: LoginView,
     },
     {
         path: '/register',
@@ -33,7 +33,7 @@ const routes = [
         name: 'carrinho',
         component: CartView,
         meta:{
-            requeiresAuth: true,
+            requiresAuth: true,
             roles: ['CUSTOMER']
         }
     },
@@ -61,7 +61,7 @@ const routes = [
         name: 'ordem-pedidos',
         component: EmployeeView,
         meta:{
-            requireAuth: true,
+            requiresAuth: true,
             roles: ['EMPLOYEE']
         }
     },
@@ -119,7 +119,7 @@ router.beforeEach((to ) => {
     const authStore = useAuthStore()
 
     // pula o login se já autenticado
-    if((to.name == 'login' || to.name === 'register') && authStore.isAuthenticated) {
+    if((to.name == 'login' || to.name === 'registro') && authStore.isAuthenticated) {
         return getHomeByRole(authStore.role)
     }
     // permite acesso a views públicas
