@@ -1,7 +1,7 @@
 export class AppError extends Error {
     readonly details?: unknown;
 
-    constructor(message: string, details: unknown) {
+    constructor(message: string, details?: unknown) {
         super(message);
         this.details = details;
     }
