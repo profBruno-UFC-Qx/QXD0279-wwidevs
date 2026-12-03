@@ -1,0 +1,12 @@
+export class AppError extends Error {
+    readonly details?: unknown;
+
+    constructor(message: string, details: unknown) {
+        super(message);
+        this.details = details;
+    }
+}
+
+export class NotFoundError extends AppError {};
+export class ConflictError extends AppError {};
+export class ValidationError extends AppError {};
