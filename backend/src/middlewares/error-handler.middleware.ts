@@ -1,8 +1,9 @@
 import { ErrorRequestHandler } from "express";
-import { ConflictError, NotFoundError, ValidationError } from "../shared/errors";
+import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "../shared/errors";
 
 const traducoes = [
     [ValidationError, 400, 'VALIDATION_ERROR'],
+    [UnauthorizedError, 401, 'UNAUTHORIZED'],
     [NotFoundError, 404, 'NOT_FOUND'],
     [ConflictError, 409, 'CONFLICT'],
 ] as const;

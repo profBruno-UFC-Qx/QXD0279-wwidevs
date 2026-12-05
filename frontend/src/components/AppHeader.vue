@@ -21,6 +21,7 @@ const showLogoutMessage = ref(false)
     <v-btn v-else color="primary" variant="flat" @click="() => {
       authStore.logout()
       showLogoutMessage = true
+      
     }">
       Sair
     </v-btn>

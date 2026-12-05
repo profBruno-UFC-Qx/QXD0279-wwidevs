@@ -2,6 +2,7 @@ import {defineStore} from "pinia";
 import {computed, ref} from "vue";
 import type {User} from "../types/user.ts";
 import {api} from "../services/api.ts";
+import router from "../routes/index.ts";
 
 
 export const useAuthStore = defineStore('auth', ()=> {
@@ -31,6 +32,10 @@ export const useAuthStore = defineStore('auth', ()=> {
         token.value = null;
         localStorage.removeItem('user');
         localStorage.removeItem('token');
+
+        if (router.currentRoute.value.name !== 'login') {
+            router.push({ name: 'login' });
+        }
     }
 
     return {

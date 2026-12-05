@@ -10,3 +10,4 @@ export class AppError extends Error {
 export class NotFoundError extends AppError {};
 export class ConflictError extends AppError {};
 export class ValidationError extends AppError {};
+export class UnauthorizedError extends AppError {}
