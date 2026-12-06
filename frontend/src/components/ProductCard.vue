@@ -16,7 +16,7 @@
       max-width="344"
   >
     <v-img
-        :src="product.image"
+        :src="product.imageUrl"
         :alt="product.name"
         height="200px"
         cover
@@ -29,7 +29,7 @@
 
       <v-card-subtitle>
         <v-chip variant="tonal" color="secondary" size="small">
-          {{ product.category }}
+          {{ product.category?.name }}
         </v-chip>
       </v-card-subtitle>
 

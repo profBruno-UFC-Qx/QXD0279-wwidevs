@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import AppHeader from "./components/AppHeader.vue";
-// import HomeView from "./modules/public/views/HomeView.vue";
+import AppFooter from "./components/AppFooter.vue";
+import { useRoute } from "vue-router";
+
+const route = useRoute();
 </script>
 
 <template>
@@ -9,5 +12,6 @@ import AppHeader from "./components/AppHeader.vue";
     <v-main>
       <RouterView />
     </v-main>
+    <AppFooter v-if="!String(route.path).startsWith('/admin')" />
   </v-app>
 </template>
