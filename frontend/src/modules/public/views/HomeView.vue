@@ -1,34 +1,27 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import HeroImage from '../assets/hero_img.jpg'
-import ProductCard from '../../../components/ProductCard.vue'
-import { productService } from '../../../services/product.service'
-import type { Product } from '../../../types/product'
+import { computed, onMounted, ref } from 'vue';
+import HeroImage from '../assets/hero_img.jpg';
+import { productService } from '../../../services/product.service';
+import type { Product } from '../../../types/product';
+import ProductCard from '../../../components/ProductCard.vue';
 
-const products = ref<Product[]>([])
-const loading = ref(true)
-const loadError = ref('')
-const currentPage = ref(1)
-const totalPages = ref(1)
-const pageSize = 8
+const products = ref<Product[]>([]);
+const loading = ref(false);
 
-async function loadProducts(page = 1) {
-  loading.value = true
-  loadError.value = ''
+const activeProducts = computed(() =>
+  products.value.filter((product) => product.active)
+);
+
+async function loadProducts() {
+  loading.value = true;
   try {
-    const result = await productService.getPaginated(page, pageSize, true)
-    products.value = result.data
-    currentPage.value = result.page
-    totalPages.value = Math.max(result.totalPages, 1)
-  } catch (error) {
-    console.error('Erro ao carregar produtos da página inicial:', error)
-    loadError.value = 'Não foi possível carregar os produtos. Tente novamente mais tarde.'
+    products.value = await productService.getAll();
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
-onMounted(loadProducts)
+onMounted(loadProducts);
 </script>
 
 <template>
@@ -57,14 +50,16 @@ onMounted(loadProducts)
 
     <v-row v-else class="pa-6">
       <v-col
-        v-for="product in products"
+        v-for="product in activeProducts"
         :key="product.id"
         cols="12"
         sm="6"
         md="4"
         lg="3"
       >
-        <ProductCard :product="product" />
+        <ProductCard
+          :product="product"
+        />
       </v-col>
     </v-row>
 
