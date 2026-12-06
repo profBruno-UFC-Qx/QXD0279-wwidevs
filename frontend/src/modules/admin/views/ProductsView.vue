@@ -64,10 +64,11 @@ async function saveProduct(payload: ProductPayload) {
 }
 
 async function deleteProduct(product: Product) {
-  if (!window.confirm(`Excluir "${product.name}"?`)) return;
-  await productService.remove(product.id);
-  if (editingProduct.value?.id === product.id) editingProduct.value = null;
-  await loadData();
+  if (window.confirm(`Excluir "${product.name}"?`)) {
+    await productService.remove(product.id);
+    if (editingProduct.value?.id === product.id) editingProduct.value = null;
+    await loadData();
+  }
 }
 
 onMounted(loadData);
@@ -79,6 +80,7 @@ onMounted(loadData);
       <RouterLink :to="{ name: 'admin-produtos' }" class="admin-tab active">Produtos</RouterLink>
       <RouterLink :to="{ name: 'admin-categorias' }" class="admin-tab">Categorias</RouterLink>
       <RouterLink :to="{ name: 'historico-pedidos' }" class="admin-tab">Pedidos</RouterLink>
+      <RouterLink :to="{ name: 'admin-usuarios' }" class="admin-tab">Usuários</RouterLink>
     </template>
 
     <template #list>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Product } from '../../../types/product';
+import AdminItemActions from './AdminItemActions.vue';
 
 defineProps<{
   products: Product[];
@@ -44,34 +45,12 @@ function formatPrice(price: number) {
         >
           {{ product.active ? 'Ativo' : 'Inativo' }}
         </v-chip>
-        <v-tooltip text="Editar" location="bottom center" content-class="text-grey-lighten-2">
-          <template #activator="{ props }">
-            <v-btn
-              v-bind="props"
-              variant="text"
-              size="small"
-              class="action-button edit-button"
-              aria-label="Editar produto"
-              @click="$emit('edit', product)"
-            >
-              <v-icon icon="mdi-pencil" size="small" />
-            </v-btn>
-          </template>
-        </v-tooltip>
-        <v-tooltip text="Excluir" location="bottom center" content-class="text-grey-lighten-1">
-          <template #activator="{ props }">
-            <v-btn
-              v-bind="props"
-              variant="text"
-              size="small"
-              class="action-button delete-button"
-              aria-label="Excluir produto"
-              @click="$emit('delete', product)"
-            >
-              <v-icon icon="mdi-delete" size="small" />
-            </v-btn>
-          </template>
-        </v-tooltip>
+        <AdminItemActions
+          :item-name="product.name"
+          edit-color="#b29473"
+          @edit="$emit('edit', product)"
+          @delete="$emit('delete', product)"
+        />
       </div>
     </article>
   </div>
@@ -120,23 +99,6 @@ function formatPrice(price: number) {
   font-size: 11px;
   min-width: 54px;
   justify-content: center;
-}
-
-.action-button {
-  min-width: 38px;
-  height: 32px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: none;
-  letter-spacing: 0;
-}
-
-.edit-button {
-  color: #b29473;
-}
-
-.delete-button {
-  color: #ed3b34;
 }
 
 @media (max-width: 520px) {

@@ -10,16 +10,17 @@ export class ProductController {
         if (
             req.query.page !== undefined ||
             req.query.limit !== undefined ||
-            req.query.activeOnly !== undefined
+            req.query.activeOnly !== undefined ||
+            req.query.categoryId !== undefined ||
+            req.query.search !== undefined
         ) {
-            const { page, limit, activeOnly } = parse(productPaginationSchema, req.query);
-            const result = await this.productService.findPaginated(page, limit, activeOnly);
+            const { page, limit, activeOnly, categoryId, search } = parse(productPaginationSchema, req.query);
+            const result = await this.productService.findPaginated(page, limit, activeOnly, categoryId, search);
             res.status(200).json(result);
-            return;
+        } else {
+            const products = await this.productService.findAll();
+            res.status(200).json(products);
         }
-
-        const products = await this.productService.findAll();
-        res.status(200).json(products);
     }
 
     getById = async (req: Request, res: Response) => {

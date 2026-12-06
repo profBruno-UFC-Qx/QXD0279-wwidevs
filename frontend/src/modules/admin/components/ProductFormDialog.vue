@@ -62,14 +62,14 @@ watch(
 function submit() {
   clearErrors();
   const result = productSchema.safeParse({ ...form });
-  if (!result.success) {
+  if (result.success) {
+    emit('save', result.data);
+  } else {
     result.error.issues.forEach((issue) => {
       const field = issue.path[0] as keyof ProductFormValue;
       errors[field] = issue.message;
     });
-    return;
   }
-  emit('save', result.data);
 }
 
 function cancel() {

@@ -38,6 +38,11 @@ export const useAuthStore = defineStore('auth', ()=> {
         }
     }
 
+    function setUser(updatedUser: User) {
+        user.value = updatedUser;
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+    }
+
     return {
         user,
         token,
@@ -45,7 +50,8 @@ export const useAuthStore = defineStore('auth', ()=> {
         role,
         login,
         register,
-        logout
+        logout,
+        setUser
     }
 
 })

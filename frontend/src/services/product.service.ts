@@ -19,9 +19,21 @@ export const productService = {
     return response.data;
   },
 
-  async getPaginated(page: number, limit: number, activeOnly = false): Promise<PaginatedProducts> {
+  async getPaginated(
+    page: number,
+    limit: number,
+    activeOnly = false,
+    categoryId?: number,
+    search?: string,
+  ): Promise<PaginatedProducts> {
     const response = await api.get<PaginatedProducts>('/products', {
-      params: { page, limit, ...(activeOnly ? { activeOnly: true } : {}) },
+      params: {
+        page,
+        limit,
+        ...(activeOnly ? { activeOnly: true } : {}),
+        ...(categoryId !== undefined ? { categoryId } : {}),
+        ...(search ? { search } : {}),
+      },
     });
     return response.data;
   },

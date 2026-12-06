@@ -13,16 +13,12 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
     if (t) {
         const [, status, code] = t;
         res.status(status).json({ error: { code, message: err.message, details: err.details } });
-        return;
-    }
-
-    if (err.type === 'entity.parse.failed') {
+    } else if (err.type === 'entity.parse.failed') {
         res.status(400).json({
         error: { code: 'INVALID_JSON', message: 'Corpo não é um JSON válido' },
         });
-        return;
+    } else {
+        console.error(err);
+        res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Erro interno' } });
     }
-
-    console.error(err);
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Erro interno' } });
 };

@@ -15,27 +15,43 @@ export class ProductService {
         });
     }
 
-    async findPaginated(page: number, limit: number, activeOnly = false) {
-        const activeFilter = activeOnly ? { where: { active: true } } : {};
-        const findOptions = {
-            ...activeFilter,
-            relations: { category: true },
-            order: { name: 'ASC' as const },
-        };
-        const [data, total] = await this.productRepository.findAndCount({
-            ...findOptions,
-            skip: (page - 1) * limit,
-            take: limit,
-        });
+    async findPaginated(
+        page: number,
+        limit: number,
+        activeOnly = false,
+        categoryId?: number,
+        search?: string,
+    ) {
+        const query = this.productRepository
+            .createQueryBuilder('product')
+            .leftJoinAndSelect('product.category', 'category')
+            .orderBy('product.name', 'ASC');
+
+        if (activeOnly) {
+            query.andWhere('product.active = :active', { active: true });
+        }
+        if (categoryId !== undefined) {
+            query.andWhere('product.categoryId = :categoryId', { categoryId });
+        }
+        if (search) {
+            query.andWhere(
+                '(LOWER(product.name) LIKE LOWER(:search) OR LOWER(product.description) LIKE LOWER(:search))',
+                { search: `%${search}%` },
+            );
+        }
+
+        const [data, total] = await query.clone()
+            .skip((page - 1) * limit)
+            .take(limit)
+            .getManyAndCount();
         const totalPages = Math.ceil(total / limit);
         const currentPage = totalPages === 0 ? 1 : Math.min(page, totalPages);
 
         if (currentPage !== page) {
-            const lastPageData = await this.productRepository.find({
-                ...findOptions,
-                skip: (currentPage - 1) * limit,
-                take: limit,
-            });
+            const lastPageData = await query.clone()
+                .skip((currentPage - 1) * limit)
+                .take(limit)
+                .getMany();
             return { data: lastPageData, page: currentPage, limit, total, totalPages };
         }
 

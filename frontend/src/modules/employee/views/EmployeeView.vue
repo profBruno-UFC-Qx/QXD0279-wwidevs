@@ -1,70 +1,84 @@
 <script setup lang="ts">
-  import { ref, computed } from 'vue';
-  import type { Order, FilterOption, OrderStatus } from '../../../types/order';
+import { computed, onMounted, ref } from 'vue';
+import { orderService } from '../../../services/order.service';
+import type { FilterOption, OrderItemRecord, OrderRecord, OrderStatus } from '../../../types/order';
+import { getErrorMessage } from '../../../utils/error-message';
+import {
+  formatOrderDate,
+  formatOrderNumber,
+  formatOrderTotal,
+  orderStatusColors,
+  orderStatusLabels,
+} from '../../../utils/order-format';
 
-  //mock
-  const orders = ref<Order[]>([
-    {
-      id: 2,
-      customerName: 'João Silva',
-      minutesAgo: 60,
-      status: 'READY',
-      items: [{ name: 'Quatro Queijos', quantity: 1 }],
-      total: 58.9,
-    },
-    {
-      id: 1,
-      customerName: 'João Silva',
-      minutesAgo: 30,
-      status: 'PREPARING',
-      items: [
-        { name: 'Margherita', quantity: 1 },
-        { name: 'Coca-Cola 2L', quantity: 2 },
-      ],
-      total: 73.7,
-    },
-    {
-      id: 3,
-      customerName: 'Carlos Souza',
-      minutesAgo: 7,
-      status: 'PENDING',
-      items: [
-        { name: 'Pepperoni Premium', quantity: 2 },
-        { name: 'Tiramisu', quantity: 2 },
-      ],
-      total: 165.6,
-    },
-  ]);
+const orders = ref<OrderRecord[]>([]);
+const loading = ref(true);
+const errorMessage = ref('');
+const updatingOrderId = ref<number | null>(null);
 
-  const selectedFilter = ref<FilterOption>('ALL_ACTIVE');
+const selectedFilter = ref<FilterOption>('ALL_ACTIVE');
 
-  const filterTabs: { label: string; value: FilterOption }[] = [
-    { label: 'Todos ativos', value: 'ALL_ACTIVE' },
-    { label: 'Pendente', value: 'PENDING' },
-    { label: 'Em preparo', value: 'PREPARING' },
-    { label: 'Pronto!', value: 'READY' },
-  ];
+const filterTabs: { label: string; value: FilterOption }[] = [
+  { label: 'Todos ativos', value: 'ALL_ACTIVE' },
+  { label: 'Pendente', value: 'PENDING' },
+  { label: 'Em preparo', value: 'PREPARING' },
+  { label: 'Pronto!', value: 'READY' },
+];
 
-
-  const filteredOrders = computed(() => {
-    if (selectedFilter.value === 'ALL_ACTIVE') {
-      return orders.value.filter((order) => order.status !== 'COMPLETED' && order.status !== 'CANCELLED');
-    }
-    return orders.value.filter((order) => order.status === selectedFilter.value);
-  });
-
-  function advanceOrderStatus(order: Order) {
-    const nextStatusMap: Record<OrderStatus, OrderStatus> = {
-      PENDING: 'PREPARING',
-      PREPARING: 'READY',
-      READY: 'COMPLETED',
-      COMPLETED: 'COMPLETED',
-      CANCELLED: 'CANCELLED'
-    };
-    order.status = nextStatusMap[order.status];
+const filteredOrders = computed(() => {
+  if (selectedFilter.value === 'ALL_ACTIVE') {
+    return orders.value.filter((order) => order.status !== 'COMPLETED' && order.status !== 'CANCELLED');
   }
+  return orders.value.filter((order) => order.status === selectedFilter.value);
+});
 
+const nextStatusMap: Partial<Record<OrderStatus, OrderStatus>> = {
+  PENDING: 'PREPARING',
+  PREPARING: 'READY',
+  READY: 'COMPLETED',
+};
 
+const nextStatusLabels: Partial<Record<OrderStatus, string>> = {
+  PENDING: 'Iniciar preparo',
+  PREPARING: 'Marcar como pronto',
+  READY: 'Concluir pedido',
+};
+
+async function loadOrders() {
+  loading.value = true;
+  errorMessage.value = '';
+  try {
+    orders.value = await orderService.getAll();
+  } catch (error) {
+    console.error('Erro ao carregar pedidos da equipe:', error);
+    errorMessage.value = getErrorMessage(error, 'Não foi possível carregar os pedidos.');
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function advanceOrderStatus(order: OrderRecord) {
+  const nextStatus = nextStatusMap[order.status];
+  if (nextStatus && updatingOrderId.value === null) {
+    updatingOrderId.value = order.id;
+    errorMessage.value = '';
+    try {
+      await orderService.updateStatus(order.id, nextStatus);
+      order.status = nextStatus;
+    } catch (error) {
+      console.error('Erro ao atualizar status do pedido:', error);
+      errorMessage.value = getErrorMessage(error, 'Não foi possível atualizar o pedido.');
+    } finally {
+      updatingOrderId.value = null;
+    }
+  }
+}
+
+function formatItems(items: OrderItemRecord[]) {
+  return items.map((item) => `${item.product.name} ×${item.quantity}`).join(' · ');
+}
+
+onMounted(loadOrders);
 </script>
 
 <template>
@@ -94,7 +108,16 @@
       </v-btn>
     </div>
 
-    <v-row>
+    <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-4" />
+
+    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4">
+      {{ errorMessage }}
+      <template #append>
+        <v-btn variant="text" size="small" @click="loadOrders">Tentar novamente</v-btn>
+      </template>
+    </v-alert>
+
+    <v-row v-if="!loading && !errorMessage && filteredOrders.length > 0">
       <v-col
         v-for="order in filteredOrders"
         :key="order.id"
@@ -103,27 +126,41 @@
       >
         <v-card rounded="0" class="order-card pa-5">
           <div class="d-flex justify-space-between align-center mb-2">
-            <v-chip size="small" variant="tonal">
-              {{ order.status }}
+            <v-chip
+              :color="orderStatusColors[order.status]"
+              size="small"
+              variant="tonal"
+            >
+              {{ orderStatusLabels[order.status] }}
             </v-chip>
+            <span class="text-caption text-medium-emphasis">
+              {{ formatOrderNumber(order.id) }} · {{ formatOrderDate(order.createdAt) }}
+            </span>
           </div>
 
-          <div class="text-h6 text-white mb-4">{{ order.customerName }}</div>
+          <div class="text-h6 text-white mb-2">{{ order.user?.name ?? 'Cliente' }}</div>
+          <p class="order-items mb-3">{{ formatItems(order.items) }}</p>
+          <div class="text-subtitle-2 text-primary mb-4">
+            {{ formatOrderTotal(order.total) }}
+          </div>
 
           <v-btn
+            v-if="nextStatusMap[order.status]"
             rounded="0"
             variant="outlined"
             size="small"
+            :loading="updatingOrderId === order.id"
+            :disabled="updatingOrderId !== null"
             @click="advanceOrderStatus(order)"
           >
-            Avançar status
+            {{ nextStatusLabels[order.status] }}
           </v-btn>
         </v-card>
       </v-col>
     </v-row>
 
     <div
-      v-if="filteredOrders.length === 0"
+      v-if="!loading && !errorMessage && filteredOrders.length === 0"
       class="empty-state text-center py-12"
     >
       Nenhum pedido encontrado neste status.
@@ -161,5 +198,10 @@
 .order-code,
 .empty-state {
   color: #9e8670;
+}
+
+.order-items {
+  color: #a89078;
+  font-size: 13px;
 }
 </style>

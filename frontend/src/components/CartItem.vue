@@ -47,6 +47,7 @@ function formatPrice(value: number) {
           <v-btn icon="mdi-plus" size="x-small" variant="text" rounded="0" @click="$emit('increase')" />
         </div>
 
+<<<<<<< HEAD
         <v-btn
           color="error"
           variant="text"
@@ -56,6 +57,21 @@ function formatPrice(value: number) {
         >
           Remover
         </v-btn>
+=======
+        <v-tooltip text="Remover item" location="bottom center" content-class="text-gray-lighten-2">
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              icon="mdi-delete"
+              color="error"
+              variant="text"
+              size="small"
+              aria-label="Remover item do carrinho"
+              @click="$emit('remove')"
+            />
+          </template>
+        </v-tooltip>
+>>>>>>> telas_admin
       </div>
     </div>
   </v-card>
