@@ -4,10 +4,7 @@ import { useRouter } from 'vue-router';
 import { useCartStore } from '../../../stores/cart'; 
 import { orderService } from '../../../services/order.service'; 
 import CartItem from '../../../components/CartItem.vue';
-<<<<<<< HEAD
-=======
 import { getErrorMessage } from '../../../utils/error-message';
->>>>>>> telas_admin
 
 const cartStore = useCartStore();
 const router = useRouter();
@@ -20,27 +17,6 @@ function formatPrice(value: number) {
 }
 
 async function checkout() {
-<<<<<<< HEAD
-  if (cartStore.items.length === 0) return;
-
-  loading.value = true;
-  errorMessage.value = '';
-
-  try {
-    await orderService.create({
-      items: cartStore.items.map((item) => ({
-        productId: item.product.id,
-        quantity: item.quantity,
-      })),
-    });
-
-    cartStore.clearCart();
-    router.push({ name: 'pedidos' });
-  } catch (error: any) {
-    errorMessage.value = error.response?.data?.message || 'Erro ao finalizar pedido.';
-  } finally {
-    loading.value = false;
-=======
   if (!loading.value && cartStore.items.length > 0) {
     loading.value = true;
     errorMessage.value = '';
@@ -60,7 +36,6 @@ async function checkout() {
     } finally {
       loading.value = false;
     }
->>>>>>> telas_admin
   }
 }
 </script>
@@ -139,10 +114,7 @@ async function checkout() {
             rounded="0"
             class="text-none font-weight-bold"
             :loading="loading"
-<<<<<<< HEAD
-=======
             :disabled="loading"
->>>>>>> telas_admin
             @click="checkout"
           >
             Finalizar Pedido →
