@@ -1,13 +1,13 @@
 <script setup lang="ts">
   import type {Product} from "../types/product.ts";
+  import { useCartStore } from "../stores/cart.ts";
 
   defineProps<{
     product: Product
   }>()
 
-  const emit = defineEmits<{
-    addToCart: [product: Product]
-  }>()
+  const cartStore = useCartStore();
+  
 </script>
 
 <template>
@@ -49,7 +49,7 @@
             color="primary"
             variant="flat"
             text="Adicionar ao Pedido"
-            @click="emit('addToCart', product)"
+            @click="cartStore.addProduct(product)"
         ></v-btn>
       </v-card-actions>
     </div>
