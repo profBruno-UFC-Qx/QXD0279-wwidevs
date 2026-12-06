@@ -62,7 +62,7 @@ const routes = [
         component: EmployeeView,
         meta:{
             requiresAuth: true,
-            roles: ['EMPLOYEE']
+            roles: ['EMPLOYEE', 'ADMIN']
         }
     },
     // Administrativo
