@@ -16,6 +16,7 @@ export const idParamsSchema = z.object({
 export const productPaginationSchema = z.object({
   page: z.coerce.number().int().positive('Página inválida').default(1),
   limit: z.coerce.number().int().min(1).max(100, 'Limite máximo de 100 produtos').default(5),
+  activeOnly: z.enum(['true', 'false']).transform((value) => value === 'true').default(false),
 });
 
 export type NovoProduto = z.infer<typeof productSchema>;

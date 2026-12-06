@@ -7,9 +7,13 @@ export class ProductController {
     private productService = new ProductService();
 
     list = async (req: Request, res: Response) => {
-        if (req.query.page !== undefined || req.query.limit !== undefined) {
-            const { page, limit } = parse(productPaginationSchema, req.query);
-            const result = await this.productService.findPaginated(page, limit);
+        if (
+            req.query.page !== undefined ||
+            req.query.limit !== undefined ||
+            req.query.activeOnly !== undefined
+        ) {
+            const { page, limit, activeOnly } = parse(productPaginationSchema, req.query);
+            const result = await this.productService.findPaginated(page, limit, activeOnly);
             res.status(200).json(result);
             return;
         }

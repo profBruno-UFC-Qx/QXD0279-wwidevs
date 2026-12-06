@@ -8,10 +8,18 @@ import type { Product } from '../../../types/product'
 const products = ref<Product[]>([])
 const loading = ref(true)
 const loadError = ref('')
+const currentPage = ref(1)
+const totalPages = ref(1)
+const pageSize = 8
 
-async function loadProducts() {
+async function loadProducts(page = 1) {
+  loading.value = true
+  loadError.value = ''
   try {
-    products.value = (await productService.getAll()).filter((product) => product.active)
+    const result = await productService.getPaginated(page, pageSize, true)
+    products.value = result.data
+    currentPage.value = result.page
+    totalPages.value = Math.max(result.totalPages, 1)
   } catch (error) {
     console.error('Erro ao carregar produtos da página inicial:', error)
     loadError.value = 'Não foi possível carregar os produtos. Tente novamente mais tarde.'
@@ -59,6 +67,17 @@ onMounted(loadProducts)
         <ProductCard :product="product" />
       </v-col>
     </v-row>
+
+      <v-pagination
+        v-if="!loading && !loadError && totalPages > 1"
+        :model-value="currentPage"
+        :length="totalPages"
+        :total-visible="5"
+        color="primary"
+        class="my-4"
+        aria-label="Paginação de produtos"
+        @update:model-value="loadProducts"
+      />
 </template>
 <style scoped>
   .hero {

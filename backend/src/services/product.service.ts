@@ -15,8 +15,10 @@ export class ProductService {
         });
     }
 
-    async findPaginated(page: number, limit: number) {
+    async findPaginated(page: number, limit: number, activeOnly = false) {
+        const activeFilter = activeOnly ? { where: { active: true } } : {};
         const findOptions = {
+            ...activeFilter,
             relations: { category: true },
             order: { name: 'ASC' as const },
         };
