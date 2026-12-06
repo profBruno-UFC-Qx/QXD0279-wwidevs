@@ -22,16 +22,16 @@ export class CategoryService {
         return category;
     }
 
-    async create({ name }: NovaCategoria) {
+    async create({ name, icon }: NovaCategoria) {
         const existing = await this.categoryRepository.findOneBy({ name });
         if (existing) {
             throw new ConflictError('Categoria já existe');
         }
-        const newCategory = this.categoryRepository.create({ name });
+        const newCategory = this.categoryRepository.create({ name, icon: icon ?? 'shapes' });
         return this.categoryRepository.save(newCategory);
     }
 
-    async update(id: number, { name }: Partial<NovaCategoria>) {
+    async update(id: number, { name, icon }: Partial<NovaCategoria>) {
         const category = await this.findById(id);
 
         if (name) {
@@ -40,6 +40,10 @@ export class CategoryService {
                 throw new ConflictError('Categoria já existe');
             }
             category.name = name;
+        }
+
+        if (icon !== undefined) {
+            category.icon = icon;
         }
 
         return this.categoryRepository.save(category);

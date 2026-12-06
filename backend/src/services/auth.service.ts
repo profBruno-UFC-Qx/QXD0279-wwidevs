@@ -37,9 +37,14 @@ export class AuthService {
       throw new UnauthorizedError('E-mail ou senha inválidos');
     }
 
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+      throw new Error('JWT_SECRET não configurado.');
+    }
+
     const token = jwt.sign(
       { id: user.id, role: user.role },
-      process.env.JWT_SECRET as string,
+      secret,
       { expiresIn: '1d' }
     );
 

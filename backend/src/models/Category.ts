@@ -9,6 +9,9 @@ export class Category {
     @Column({ type: 'varchar', unique: true })
     name: string;
 
+    @Column({ type: 'varchar', nullable: true, default: 'shapes' })
+    icon: string | null;
+
     @OneToMany(() => Product, (product) => product.category)
     products: Product[];
 }

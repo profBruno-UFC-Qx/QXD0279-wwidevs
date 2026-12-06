@@ -15,6 +15,31 @@ export class ProductService {
         });
     }
 
+    async findPaginated(page: number, limit: number) {
+        const findOptions = {
+            relations: { category: true },
+            order: { name: 'ASC' as const },
+        };
+        const [data, total] = await this.productRepository.findAndCount({
+            ...findOptions,
+            skip: (page - 1) * limit,
+            take: limit,
+        });
+        const totalPages = Math.ceil(total / limit);
+        const currentPage = totalPages === 0 ? 1 : Math.min(page, totalPages);
+
+        if (currentPage !== page) {
+            const lastPageData = await this.productRepository.find({
+                ...findOptions,
+                skip: (currentPage - 1) * limit,
+                take: limit,
+            });
+            return { data: lastPageData, page: currentPage, limit, total, totalPages };
+        }
+
+        return { data, page: currentPage, limit, total, totalPages };
+    }
+
     async findById(id: number) {
         const product = await this.productRepository.findOne({
             where: { id },

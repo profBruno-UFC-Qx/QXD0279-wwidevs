@@ -1,12 +1,19 @@
 import { Request, Response } from "express";
 import { ProductService } from "../services/product.service";
 import { parse } from "../shared/validation";
-import { idParamsSchema, productSchema } from "../schemas/product.schema";
+import { idParamsSchema, productPaginationSchema, productSchema } from "../schemas/product.schema";
 
 export class ProductController {
     private productService = new ProductService();
 
-    list = async (_req: Request, res: Response) => {
+    list = async (req: Request, res: Response) => {
+        if (req.query.page !== undefined || req.query.limit !== undefined) {
+            const { page, limit } = parse(productPaginationSchema, req.query);
+            const result = await this.productService.findPaginated(page, limit);
+            res.status(200).json(result);
+            return;
+        }
+
         const products = await this.productService.findAll();
         res.status(200).json(products);
     }
