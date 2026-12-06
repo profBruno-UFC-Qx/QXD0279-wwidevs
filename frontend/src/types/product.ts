@@ -1,8 +1,10 @@
 export interface Product {
-    id: string,
-    name: string,
-    price: number,
-    image: string,
-    description: string,
-    category: string,
+  id: number;
+  name: string;
+  price: number;
+  description?: string;
+  active: boolean;
+  imageUrl?: string;
+  categoryId?: number | null;
+  category?: import('./category').Category | null;
 }

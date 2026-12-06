@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
+import { useRouter } from 'vue-router';
+
+
+const router = useRouter()
+const backHomePage = () =>{
+  router.push({name : "home"})
+}
 
 const authStore = useAuthStore()
 
@@ -20,6 +27,7 @@ const showLogoutMessage = ref(false)
 
     <v-btn v-else color="primary" variant="flat" @click="() => {
       authStore.logout()
+      backHomePage()
       showLogoutMessage = true
     }">
       Sair
