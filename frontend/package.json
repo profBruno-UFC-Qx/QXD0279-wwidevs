@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@lucide/vue": "^1.88.0",
     "@mdi/font": "^7.4.47",
     "axios": "^1.21.1",
     "pinia": "^4.1.0",

@@ -5,9 +5,24 @@ export type ProductPayload = Omit<Product, 'id' | 'category'> & {
   categoryId: number;
 };
 
+export interface PaginatedProducts {
+  data: Product[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export const productService = {
   async getAll(): Promise<Product[]> {
     const response = await api.get<Product[]>('/products');
+    return response.data;
+  },
+
+  async getPaginated(page: number, limit: number): Promise<PaginatedProducts> {
+    const response = await api.get<PaginatedProducts>('/products', {
+      params: { page, limit },
+    });
     return response.data;
   },
 

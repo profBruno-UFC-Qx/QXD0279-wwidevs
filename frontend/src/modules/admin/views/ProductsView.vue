@@ -12,19 +12,40 @@ const products = ref<Product[]>([]);
 const categories = ref<Category[]>([]);
 const editingProduct = ref<Product | null>(null);
 const loading = ref(false);
+const currentPage = ref(1);
+const pageSize = 5;
+const pageCount = ref(1);
+const totalProducts = ref(0);
 
 const countLabel = computed(() =>
-  products.value.length === 1 ? 'Produto (1)' : `Produtos (${products.value.length})`
+  totalProducts.value === 1 ? 'Produto (1)' : `Produtos (${totalProducts.value})`
 );
+
+function applyProductPage(result: Awaited<ReturnType<typeof productService.getPaginated>>) {
+  products.value = result.data;
+  currentPage.value = result.page;
+  pageCount.value = Math.max(result.totalPages, 1);
+  totalProducts.value = result.total;
+}
+
+async function loadProductPage(page: number) {
+  loading.value = true;
+  try {
+    const result = await productService.getPaginated(page, pageSize);
+    applyProductPage(result);
+  } finally {
+    loading.value = false;
+  }
+}
 
 async function loadData() {
   loading.value = true;
   try {
     const [productsResponse, categoriesResponse] = await Promise.all([
-      productService.getAll(),
+      productService.getPaginated(currentPage.value, pageSize),
       categoryService.getAll(),
     ]);
-    products.value = productsResponse;
+    applyProductPage(productsResponse);
     categories.value = categoriesResponse;
   } finally {
     loading.value = false;
@@ -36,6 +57,7 @@ async function saveProduct(payload: ProductPayload) {
     await productService.update(editingProduct.value.id, payload);
   } else {
     await productService.create(payload);
+    currentPage.value = 1;
   }
   editingProduct.value = null;
   await loadData();
@@ -65,6 +87,18 @@ onMounted(loadData);
         :loading="loading"
         @edit="editingProduct = $event"
         @delete="deleteProduct"
+      />
+      <v-pagination
+        v-if="pageCount > 1"
+        :model-value="currentPage"
+        @update:model-value="loadProductPage"
+        :length="pageCount"
+        :total-visible="5"
+        :disabled="loading"
+        density="comfortable"
+        color="primary"
+        class="product-pagination"
+        aria-label="Paginação de produtos"
       />
     </template>
 

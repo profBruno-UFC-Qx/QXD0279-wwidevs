@@ -35,7 +35,7 @@ function formatPrice(price: number) {
         <strong>{{ product.name }}</strong>
         <span>{{ formatPrice(product.price) }}</span>
       </div>
-      <div class="d-flex align-center ga-3">
+      <div class="d-flex align-center ga-1">
         <v-chip
           :color="product.active ? 'success' : 'error'"
           variant="tonal"
@@ -44,22 +44,34 @@ function formatPrice(price: number) {
         >
           {{ product.active ? 'Ativo' : 'Inativo' }}
         </v-chip>
-        <v-btn
-          variant="text"
-          size="small"
-          class="action-button edit-button"
-          @click="$emit('edit', product)"
-        >
-          Editar
-        </v-btn>
-        <v-btn
-          variant="text"
-          size="small"
-          class="action-button delete-button"
-          @click="$emit('delete', product)"
-        >
-          Del
-        </v-btn>
+        <v-tooltip text="Editar" location="bottom center" content-class="text-grey-lighten-2">
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              variant="text"
+              size="small"
+              class="action-button edit-button"
+              aria-label="Editar produto"
+              @click="$emit('edit', product)"
+            >
+              <v-icon icon="mdi-pencil" size="small" />
+            </v-btn>
+          </template>
+        </v-tooltip>
+        <v-tooltip text="Excluir" location="bottom center" content-class="text-grey-lighten-1">
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              variant="text"
+              size="small"
+              class="action-button delete-button"
+              aria-label="Excluir produto"
+              @click="$emit('delete', product)"
+            >
+              <v-icon icon="mdi-delete" size="small" />
+            </v-btn>
+          </template>
+        </v-tooltip>
       </div>
     </article>
   </div>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HeroImage from '../../public/assets/hero_img.jpg';
+
 defineProps<{
   title: string
   switchText: string
@@ -7,7 +9,13 @@ defineProps<{
 </script>
 
 <template>
-  <v-container class="auth-page fill-height justify-center align-center" fluid>
+  <v-container
+    class="auth-page fill-height justify-center align-center"
+    fluid
+    :style="{
+      backgroundImage: `linear-gradient(rgba(16, 11, 7, 0.82), rgba(16, 11, 7, 0.82)), url(${HeroImage})`,
+    }"
+  >
     <v-card class="form-card" width="100%" max-width="400" rounded="0" variant="outlined">
       <div class="brand mb-2">OVEN FLOW</div>
 
@@ -34,6 +42,10 @@ defineProps<{
 .auth-page {
   display: flex;
   justify-content: center;
+  min-height: 100vh;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .form-card {

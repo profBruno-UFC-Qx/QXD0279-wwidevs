@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import type {Product} from "../types/product.ts";
   import { useCartStore } from "../stores/cart.ts";
+  import { getCategoryIcon } from "../utils/category-icons";
 
   defineProps<{
     product: Product
@@ -29,6 +30,13 @@
 
       <v-card-subtitle>
         <v-chip variant="tonal" color="secondary" size="small">
+          <component
+            v-if="product.category"
+            :is="getCategoryIcon(product.category.icon)"
+            :size="16"
+            class="mr-1"
+            aria-hidden="true"
+          />
           {{ product.category?.name }}
         </v-chip>
       </v-card-subtitle>
