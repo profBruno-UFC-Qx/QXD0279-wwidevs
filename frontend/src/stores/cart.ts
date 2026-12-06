@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { ref, computed, watch } from "vue";
 import type { Product } from "../types/product";
+import { useAuthStore } from "./auth";
 
 export interface CartItem {
     product: Product;
@@ -19,6 +20,7 @@ function loadInitialCart(): CartItem[] {
 }
 
 export const useCartStore = defineStore('cart', () => {
+    const authStore = useAuthStore();
     const items = ref<CartItem[]>(loadInitialCart());
 
     watch(items, (newitems) => {
@@ -33,19 +35,23 @@ export const useCartStore = defineStore('cart', () => {
         return items.value.reduce((sum, item) => sum + item.quantity, 0);
     });
 
-    function addProduct(product: Product) {
-    const existing = items.value.find((item) => item.product.id === product.id);
+    function addProduct(product: Product): boolean {
+      if (authStore.isAuthenticated) {
+        const existing = items.value.find((item) => item.product.id === product.id);
 
-    if (existing) {
-      existing.quantity++;
-      return
+        if (existing) {
+          existing.quantity++;
+        } else {
+          items.value.push({
+            product,
+            quantity: 1,
+          });
+        }
+        return true;
+      }
+
+      return false;
     }
-
-    items.value.push({
-      product,
-      quantity: 1,
-    });
-  }
 
   function increaseQuantity(productId: number) {
     const item = items.value.find((i) => i.product.id === productId);
@@ -56,12 +62,12 @@ export const useCartStore = defineStore('cart', () => {
 
   function decreaseQuantity(productId: number) {
     const item = items.value.find((i) => i.product.id === productId);
-    if (!item) return;
-
-    if (item.quantity > 1) {
-      item.quantity--;
-    } else {
-      removeProduct(productId);
+    if (item) {
+      if (item.quantity > 1) {
+        item.quantity--;
+      } else {
+        removeProduct(productId);
+      }
     }
   }
 

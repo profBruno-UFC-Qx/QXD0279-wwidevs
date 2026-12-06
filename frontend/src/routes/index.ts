@@ -6,8 +6,11 @@ import CartView from "../modules/customer/views/CartView.vue";
 import EmployeeView from "../modules/employee/views/EmployeeView.vue";
 import OrderDetailView from "../modules/customer/views/OrderDetailView.vue";
 import ProductsView from "../modules/admin/views/ProductsView.vue";
-import OrdersView from "../modules/customer/views/OrdersView.vue";
+import CustomerOrdersView from "../modules/customer/views/OrdersView.vue";
+import AdminOrdersView from "../modules/admin/views/OrdersView.vue";
+import UsersView from "../modules/admin/views/UsersView.vue";
 import CategoriesView from "../modules/admin/views/CategoriesView.vue";
+import ProfileView from "../modules/auth/views/ProfileView.vue";
 import {useAuthStore} from "../stores/auth.ts";
 
 const routes = [
@@ -27,6 +30,14 @@ const routes = [
         name: 'registro',
         component: RegisterView,
     },
+    {
+        path: '/perfil',
+        name: 'perfil',
+        component: ProfileView,
+        meta: {
+            requiresAuth: true,
+        }
+    },
     // Cliente
     {
         path: '/cliente/carrinho',
@@ -40,7 +51,7 @@ const routes = [
     {
         path: '/cliente/pedidos',
         name: 'pedidos',
-        component: OrdersView,
+        component: CustomerOrdersView,
         meta: {
             requiresAuth: true,
             roles: ['CUSTOMER']
@@ -87,7 +98,16 @@ const routes = [
     {
         path: '/admin/orders',
         name: 'historico-pedidos',
-        component: OrdersView,
+        component: AdminOrdersView,
+        meta: {
+            requiresAuth: true,
+            roles: ['ADMIN']
+        }
+    },
+    {
+        path: '/admin/usuarios',
+        name: 'admin-usuarios',
+        component: UsersView,
         meta: {
             requiresAuth: true,
             roles: ['ADMIN']

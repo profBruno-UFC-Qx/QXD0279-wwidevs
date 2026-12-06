@@ -33,12 +33,12 @@ watch(
 
 function submit() {
   const result = categorySchema.safeParse(form);
-  if (!result.success) {
+  if (result.success) {
+    formError.message = '';
+    emit('save', result.data);
+  } else {
     formError.message = result.error.issues[0]?.message ?? 'Dados inválidos';
-    return;
   }
-  formError.message = '';
-  emit('save', result.data);
 }
 </script>
 

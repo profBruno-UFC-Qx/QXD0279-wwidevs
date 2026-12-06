@@ -34,10 +34,11 @@ async function saveCategory(payload: Omit<Category, 'id'>) {
 }
 
 async function deleteCategory(category: Category) {
-  if (!window.confirm(`Excluir "${category.name}"?`)) return;
-  await categoryService.remove(category.id);
-  if (editingCategory.value?.id === category.id) editingCategory.value = null;
-  await loadCategories();
+  if (window.confirm(`Excluir "${category.name}"?`)) {
+    await categoryService.remove(category.id);
+    if (editingCategory.value?.id === category.id) editingCategory.value = null;
+    await loadCategories();
+  }
 }
 
 onMounted(loadCategories);
@@ -49,6 +50,7 @@ onMounted(loadCategories);
       <RouterLink :to="{ name: 'admin-produtos' }" class="admin-tab">Produtos</RouterLink>
       <RouterLink :to="{ name: 'admin-categorias' }" class="admin-tab active">Categorias</RouterLink>
       <RouterLink :to="{ name: 'historico-pedidos' }" class="admin-tab">Pedidos</RouterLink>
+      <RouterLink :to="{ name: 'admin-usuarios' }" class="admin-tab">Usuários</RouterLink>
     </template>
 
     <template #list>
