@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { computed } from "vue";
   import type {Product} from "../types/product.ts";
   import { useCartStore } from "../stores/cart.ts";
   import { useAuthStore } from "../stores/auth.ts";
@@ -10,14 +11,23 @@
 
   const emit = defineEmits<{
     added: [product: Product]
+    unavailable: [product: Product]
   }>()
 
   const cartStore = useCartStore();
   const authStore = useAuthStore();
+  const stockLimitReached = computed(() =>
+    props.product.stockQuantity !== null &&
+    (cartStore.items.find((item) => item.product.id === props.product.id)?.quantity ?? 0) >=
+      props.product.stockQuantity,
+  );
 
   function addToCart() {
-    if (authStore.isAuthenticated && cartStore.addProduct(props.product)) {
+    const result = cartStore.addProduct(props.product);
+    if (result === 'added') {
       emit('added', props.product)
+    } else if (result === 'out-of-stock') {
+      emit('unavailable', props.product)
     }
   }
 </script>
@@ -61,16 +71,33 @@
           currency: 'BRL'
         })}}
         </h2>
+        <v-chip
+          v-if="props.product.stockQuantity !== null"
+          :color="props.product.stockQuantity > 0 ? 'success' : 'error'"
+          size="small"
+          variant="tonal"
+          class="mt-2"
+        >
+          {{ props.product.stockQuantity > 0 ? `Disponíveis: ${props.product.stockQuantity}` : 'Indisponível' }}
+        </v-chip>
       </v-card-text>
 
       <v-card-actions>
         <v-btn
-            v-if="authStore.isAuthenticated"
-            color="primary"
-            variant="flat"
-            text="Adicionar ao Pedido"
-            @click="addToCart"
-        ></v-btn>
+          v-if="props.product.stockQuantity === 0"
+          color="error"
+          variant="tonal"
+          text="Esgotado"
+          disabled
+        />
+        <v-btn
+          v-else-if="authStore.isAuthenticated"
+          color="primary"
+          variant="flat"
+          :text="stockLimitReached ? 'Limite no carrinho' : 'Adicionar ao Pedido'"
+          :disabled="stockLimitReached"
+          @click="addToCart"
+        />
         <v-btn
             v-else
             :to="{ name: 'login' }"

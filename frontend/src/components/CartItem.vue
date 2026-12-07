@@ -44,7 +44,14 @@ function formatPrice(value: number) {
         <div class="d-flex align-center border">
           <v-btn icon="mdi-minus" size="x-small" variant="text" rounded="0" @click="$emit('decrease')" />
           <span class="px-3 text-body-2 font-weight-bold">{{ item.quantity }}</span>
-          <v-btn icon="mdi-plus" size="x-small" variant="text" rounded="0" @click="$emit('increase')" />
+          <v-btn
+            icon="mdi-plus"
+            size="x-small"
+            variant="text"
+            rounded="0"
+            :disabled="item.product.stockQuantity !== null && item.quantity >= item.product.stockQuantity"
+            @click="$emit('increase')"
+          />
         </div>
 
         <v-tooltip text="Remover item" location="bottom center" content-class="text-gray-lighten-2">

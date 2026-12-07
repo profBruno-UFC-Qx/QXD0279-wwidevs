@@ -8,12 +8,21 @@ export interface CartItem {
     quantity: number;
 }
 
+export type AddProductResult = 'added' | 'unauthenticated' | 'out-of-stock';
+
 const storage_key = 'ovenflow_cart'
 
 function loadInitialCart(): CartItem[] {
     try {
         const saved = localStorage.getItem(storage_key);
-        return saved ? JSON.parse(saved) : [];
+        const savedItems = saved ? JSON.parse(saved) as CartItem[] : [];
+        return savedItems.map((item) => ({
+            ...item,
+            product: {
+                ...item.product,
+                stockQuantity: item.product.stockQuantity ?? null,
+            },
+        }));
     } catch {
         return [];
     }
@@ -35,28 +44,37 @@ export const useCartStore = defineStore('cart', () => {
         return items.value.reduce((sum, item) => sum + item.quantity, 0);
     });
 
-    function addProduct(product: Product): boolean {
-      if (authStore.isAuthenticated) {
+  function addProduct(product: Product): AddProductResult {
+    if (authStore.isAuthenticated) {
         const existing = items.value.find((item) => item.product.id === product.id);
 
-        if (existing) {
-          existing.quantity++;
-        } else {
-          items.value.push({
-            product,
-            quantity: 1,
-          });
+        if (
+            product.stockQuantity !== null &&
+            (existing?.quantity ?? 0) >= product.stockQuantity
+        ) {
+            return 'out-of-stock';
         }
-        return true;
-      }
 
-      return false;
+        if (existing) existing.quantity++;
+        else items.value.push({ product, quantity: 1 });
+        return 'added';
+    }
+
+    return 'unauthenticated';
+  }
+
+  function canIncreaseQuantity(productId: number): boolean {
+    const item = items.value.find((cartItem) => cartItem.product.id === productId);
+    return Boolean(
+        item &&
+        (item.product.stockQuantity === null || item.quantity < item.product.stockQuantity),
+    );
     }
 
   function increaseQuantity(productId: number) {
     const item = items.value.find((i) => i.product.id === productId);
-    if (item) {
-      item.quantity++;
+    if (item && canIncreaseQuantity(productId)) {
+        item.quantity++;
     }
   }
 
@@ -84,6 +102,7 @@ export const useCartStore = defineStore('cart', () => {
     total,
     totalItems,
     addProduct,
+    canIncreaseQuantity,
     increaseQuantity,
     decreaseQuantity,
     removeProduct,

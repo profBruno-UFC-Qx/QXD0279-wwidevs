@@ -34,7 +34,11 @@ function formatPrice(price: number) {
       />
       <div class="product-info">
         <strong>{{ product.name }}</strong>
-        <span>{{ formatPrice(product.price) }}</span>
+        <span>
+          {{ formatPrice(product.price) }}
+          <template v-if="product.stockQuantity !== null"> · Estoque: {{ product.stockQuantity }}</template>
+          <template v-else> · Sem controle de estoque</template>
+        </span>
       </div>
       <div class="d-flex align-center ga-1">
         <v-chip

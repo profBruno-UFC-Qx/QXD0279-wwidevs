@@ -6,6 +6,10 @@ export const productSchema = z.object({
   description: z.string().trim().optional(),
   active: z.boolean().optional(),
   imageUrl: z.url('URL da imagem inválida').optional(),
+  stockQuantity: z.number().int('O estoque deve ser um número inteiro')
+    .min(0, 'O estoque não pode ser negativo')
+    .nullable()
+    .optional(),
   categoryId: z.number('Categoria é obrigatória').int().positive('id da categoria inválido'),
 });
 

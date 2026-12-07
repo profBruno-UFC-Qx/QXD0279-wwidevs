@@ -81,6 +81,10 @@ function handleProductAdded(product: Product) {
   notify(`${product.name} foi adicionado ao carrinho.`);
 }
 
+function handleProductUnavailable(product: Product) {
+  notify(`Estoque insuficiente para ${product.name}.`, 'error');
+}
+
 watch(searchQuery, () => {
   if (searchTimeout) clearTimeout(searchTimeout);
   searchTimeout = setTimeout(() => void loadProducts(1), 300);
@@ -181,7 +185,11 @@ onUnmounted(() => {
       md="4"
       lg="3"
     >
-      <ProductCard :product="product" @added="handleProductAdded" />
+      <ProductCard
+        :product="product"
+        @added="handleProductAdded"
+        @unavailable="handleProductUnavailable"
+      />
     </v-col>
   </v-row>
 

@@ -19,6 +19,9 @@ export class OrderItem {
     @Column({ type: 'decimal', precision: 10, scale: 2 })
     price: number;
 
+    @Column({ type: 'boolean', name: 'stock_deducted', default: false })
+    stockDeducted: boolean;
+
     @ManyToOne(() => Order, (order) => order.items, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'order_id' })
     order: Order;

@@ -21,6 +21,9 @@ export class Product {
     @Column({ type: 'boolean', default: true})
     active: boolean;
 
+    @Column({ type: 'int', name: 'stock_quantity', nullable: true, default: null })
+    stockQuantity: number | null;
+
     @ManyToOne(() => Category, { onDelete: 'SET NULL', nullable: true })
     @JoinColumn({ name: 'category_id' })
     category!: Category | null;

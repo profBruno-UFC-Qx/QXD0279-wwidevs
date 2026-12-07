@@ -28,7 +28,6 @@ const arredonda = (value: number) => Math.round(value * 100) / 100;
 
 export class OrderService {
   private orderRepository = AppDataSource.getRepository(Order);
-  private productRepository = AppDataSource.getRepository(Product);
 
   private sanitizeOrder(order: Order): Order {
     if (order.user && 'password' in order.user) {
@@ -61,35 +60,67 @@ export class OrderService {
       );
     }
 
-    const products = await this.productRepository.findBy({
-      id: In([...quantities.keys()]),
-    });
-
-    if (products.length !== quantities.size) {
-      throw new NotFoundError('Um ou mais produtos não existem.');
-    }
-
-    const inactive = products.find((p) => !p.active);
-    if (inactive) {
-      throw new ValidationError(
-        `O produto "${inactive.name}" não está disponível.`
-      );
-    }
-
     return AppDataSource.transaction(async (manager) => {
       let total = 0;
+      const products = await manager.findBy(Product, {
+        id: In([...quantities.keys()]),
+      });
 
-      const itemsData = products.map((product) => {
+      if (products.length !== quantities.size) {
+        throw new NotFoundError('Um ou mais produtos não existem.');
+      }
+
+      const inactive = products.find((product) => !product.active);
+      if (inactive) {
+        throw new ValidationError(
+          `O produto "${inactive.name}" não está disponível.`
+        );
+      }
+
+      const itemsData: {
+        productId: number;
+        quantity: number;
+        price: number;
+        stockDeducted: boolean;
+      }[] = [];
+      for (const product of products) {
         const quantity = quantities.get(product.id)!;
         const price = Number(product.price);
-        total += price * quantity;
+        const stockDeducted = product.stockQuantity !== null;
 
-        return {
+        if (stockDeducted) {
+          if (quantity > product.stockQuantity) {
+            throw new ConflictError(
+              `Estoque insuficiente para "${product.name}". Disponível: ${product.stockQuantity}.`
+            );
+          }
+
+          const stockUpdate = await manager
+            .createQueryBuilder()
+            .update(Product)
+            .set({ stockQuantity: () => '"stock_quantity" - :quantity' })
+            .where('"id" = :productId', { productId: product.id })
+            .andWhere('"stock_quantity" >= :quantity', { quantity })
+            .andWhere('"stock_quantity" IS NOT NULL')
+            .execute();
+
+          if (stockUpdate.affected !== 1) {
+            throw new ConflictError(
+              `Estoque insuficiente para "${product.name}". Atualize o carrinho e tente novamente.`
+            );
+          }
+
+          product.stockQuantity -= quantity;
+        }
+
+        total += price * quantity;
+        itemsData.push({
           productId: product.id,
           quantity,
           price,
-        };
-      });
+          stockDeducted,
+        });
+      }
 
       const order = manager.create(Order, {
         userId,
@@ -105,6 +136,7 @@ export class OrderService {
           productId: item.productId,
           quantity: item.quantity,
           price: item.price,
+          stockDeducted: item.stockDeducted,
         })
       );
 
@@ -173,22 +205,48 @@ export class OrderService {
 
   // Cliente: só cancela se ainda estiver PENDING
   async cancel(orderId: number, userId: number) {
-    const order = await this.orderRepository.findOneBy({ id: orderId });
-    if (!order) {
-      throw new NotFoundError('Pedido não encontrado.');
-    }
+    return AppDataSource.transaction(async (manager) => {
+      const order = await manager.findOne(Order, {
+        where: { id: orderId },
+        relations: { items: true },
+      });
+      if (!order) {
+        throw new NotFoundError('Pedido não encontrado.');
+      }
 
-    if (order.userId !== userId) {
-      throw new AppError('Acesso negado.', 403);
-    }
+      if (order.userId !== userId) {
+        throw new AppError('Acesso negado.', 403);
+      }
 
-    if (order.status !== 'PENDING') {
-      throw new ConflictError(
-        'O pedido só pode ser cancelado enquanto estiver pendente.'
+      if (order.status !== 'PENDING') {
+        throw new ConflictError(
+          'O pedido só pode ser cancelado enquanto estiver pendente.'
+        );
+      }
+
+      const cancellation = await manager.update(
+        Order,
+        { id: orderId, status: 'PENDING' },
+        { status: 'CANCELLED' },
       );
-    }
+      if (cancellation.affected !== 1) {
+        throw new ConflictError(
+          'O pedido só pode ser cancelado enquanto estiver pendente.'
+        );
+      }
 
-    order.status = 'CANCELLED';
-    return this.orderRepository.save(order);
+      for (const item of order.items) {
+        if (item.stockDeducted) {
+          const product = await manager.findOneBy(Product, { id: item.productId });
+          if (product && product.stockQuantity !== null) {
+            product.stockQuantity += item.quantity;
+            await manager.save(product);
+          }
+        }
+      }
+
+      order.status = 'CANCELLED';
+      return order;
+    });
   }
 }

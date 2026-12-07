@@ -85,7 +85,11 @@ export class ProductService {
 
         const { categoryId, ...productData } = dados;
 
-        const product = this.productRepository.create({ ...productData, category, });
+        const product = this.productRepository.create({
+            ...productData,
+            stockQuantity: productData.stockQuantity ?? null,
+            category,
+        });
 
         return this.productRepository.save(product);
     }

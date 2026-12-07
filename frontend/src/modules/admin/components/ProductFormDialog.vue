@@ -20,6 +20,10 @@ const productSchema = z.object({
   description: z.string().trim(),
   price: z.number('Informe o preço').positive('O preço deve ser positivo'),
   categoryId: z.number('Selecione uma categoria').positive('Selecione uma categoria'),
+  stockTracked: z.boolean(),
+  stockQuantity: z.number('Informe a quantidade disponível')
+    .int('A quantidade deve ser um número inteiro')
+    .min(0, 'A quantidade não pode ser negativa'),
   imageUrl: z.string().trim().refine(
     (value) => value === '' || /^https?:\/\/.+/i.test(value),
     'Informe uma URL válida',
@@ -34,6 +38,8 @@ const form = reactive<ProductFormValue>({
   description: '',
   price: 0,
   categoryId: props.categories[0]?.id ?? 0,
+  stockTracked: false,
+  stockQuantity: 0,
   imageUrl: '',
   active: true,
 });
@@ -53,6 +59,8 @@ watch(
     form.description = props.product?.description ?? '';
     form.price = props.product ? Number(props.product.price) : 0;
     form.categoryId = props.product?.category?.id ?? props.product?.categoryId ?? props.categories[0]?.id ?? 0;
+    form.stockTracked = props.product?.stockQuantity !== null && props.product?.stockQuantity !== undefined;
+    form.stockQuantity = props.product?.stockQuantity ?? 0;
     form.imageUrl = props.product?.imageUrl ?? '';
     form.active = props.product?.active ?? true;
   },
@@ -63,7 +71,11 @@ function submit() {
   clearErrors();
   const result = productSchema.safeParse({ ...form });
   if (result.success) {
-    emit('save', result.data);
+    const { stockTracked, stockQuantity, ...payload } = result.data;
+    emit('save', {
+      ...payload,
+      stockQuantity: stockTracked ? stockQuantity : null,
+    });
   } else {
     result.error.issues.forEach((issue) => {
       const field = issue.path[0] as keyof ProductFormValue;
@@ -163,6 +175,34 @@ function cancel() {
         />
       </div>
 
+      <v-switch
+        v-model="form.stockTracked"
+        label="Controlar estoque"
+        color="primary"
+        density="compact"
+        hide-details
+        class="mt-2"
+      />
+      <p class="stock-help text-caption">
+        Desativado: produto feito sob demanda.
+      </p>
+      <div v-if="form.stockTracked" class="field-block mb-3">
+        <label class="field-label" for="product-stock-quantity">Quantidade disponível</label>
+        <v-text-field
+          id="product-stock-quantity"
+          v-model.number="form.stockQuantity"
+          placeholder="0"
+          type="number"
+          min="0"
+          step="1"
+          variant="outlined"
+          density="comfortable"
+          hide-details="auto"
+          :error-messages="errors.stockQuantity"
+          class="admin-field"
+        />
+      </div>
+
       <v-checkbox
         v-model="form.active"
         label="Produto ativo no cardápio"
@@ -197,6 +237,11 @@ function cancel() {
   color: #a98d68;
   font-family: var(--font-mono);
   font-size: 10px;
+}
+
+.stock-help {
+  margin: 0 0 8px;
+  color: #a98d68;
 }
 
 .admin-field :deep(.v-field) {
