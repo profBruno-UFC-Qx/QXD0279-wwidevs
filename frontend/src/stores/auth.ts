@@ -3,6 +3,7 @@ import {computed, ref} from "vue";
 import type {User} from "../types/user.ts";
 import {api} from "../services/api.ts";
 import router from "../routes/index.ts";
+import { useCartStore } from "./cart.ts";
 
 
 export const useAuthStore = defineStore('auth', ()=> {
@@ -28,6 +29,8 @@ export const useAuthStore = defineStore('auth', ()=> {
     }
 
     function logout() {
+        const cartStore = useCartStore();
+        cartStore.clearCart();
         user.value = null;
         token.value = null;
         localStorage.removeItem('user');
