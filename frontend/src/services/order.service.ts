@@ -33,4 +33,9 @@ export const orderService = {
     const { data } = await api.patch<OrderRecord>(`/orders/${id}/status`, { status });
     return data;
   },
+
+  async cancel(id: number): Promise<OrderRecord> {
+    const { data } = await api.patch<OrderRecord>(`/orders/${id}/cancel`);
+    return data;
+  },
 };
