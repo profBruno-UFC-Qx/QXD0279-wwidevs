@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import AdminPageShell from '../components/AdminPageShell.vue';
 import AdminItemActions from '../components/AdminItemActions.vue';
+import ConfirmActionDialog from '../../../components/ConfirmActionDialog.vue';
 import { userService } from '../../../services/user.service';
 import type {
   AssignableUserRole,
@@ -16,6 +17,9 @@ type FormMode = 'create' | 'edit' | null;
 
 const users = ref<User[]>([]);
 const selectedUser = ref<User | null>(null);
+const userToDelete = ref<User | null>(null);
+const deleteDialog = ref(false);
+const deleteError = ref('');
 const formMode = ref<FormMode>(null);
 const formName = ref('');
 const formEmail = ref('');
@@ -30,6 +34,11 @@ const listMessage = ref('');
 const roleChanged = ref(false);
 
 const countLabel = computed(() => `Usuários (${users.value.length})`);
+const deleteUserMessage = computed(() =>
+  userToDelete.value
+    ? `Excluir "${userToDelete.value.name}"? Usuários com pedidos registrados não podem ser excluídos.`
+    : '',
+);
 const roleOptions: { title: string; value: AssignableUserRole }[] = [
   { title: 'Cliente', value: 'CUSTOMER' },
   { title: 'Funcionário', value: 'EMPLOYEE' },
@@ -174,28 +183,45 @@ async function saveUser() {
   }
 }
 
-async function deleteUser(user: User) {
+function requestDeleteUser(user: User) {
   if (user.role !== 'ADMIN' && !saving.value) {
-    const confirmed = window.confirm(
-      `Excluir o usuário "${user.name}"? Usuários com pedidos registrados não podem ser excluídos.`,
-    );
-    if (confirmed) {
-      selectUser(user);
-      saving.value = true;
-      formError.value = '';
-      successMessage.value = '';
-      listMessage.value = '';
-      try {
-        await userService.remove(user.id);
-        users.value = users.value.filter((currentUser) => currentUser.id !== user.id);
-        resetForm();
-        listMessage.value = `Usuário ${user.name} excluído com sucesso.`;
-      } catch (error) {
-        console.error('Erro ao excluir usuário:', error);
-        formError.value = getErrorMessage(error, 'Não foi possível excluir o usuário.');
-      } finally {
-        saving.value = false;
-      }
+    userToDelete.value = user;
+    deleteError.value = '';
+    deleteDialog.value = true;
+  }
+}
+
+function updateDeleteDialog(isOpen: boolean) {
+  deleteDialog.value = isOpen;
+  if (!isOpen && !saving.value) userToDelete.value = null;
+}
+
+async function confirmDeleteUser() {
+  const user = userToDelete.value;
+  if (user && user.role !== 'ADMIN' && !saving.value) {
+    selectUser(user);
+    saving.value = true;
+    deleteError.value = '';
+    formError.value = '';
+    successMessage.value = '';
+    listMessage.value = '';
+    let deleted = false;
+    try {
+      await userService.remove(user.id);
+      users.value = users.value.filter((currentUser) => currentUser.id !== user.id);
+      resetForm();
+      listMessage.value = `Usuário ${user.name} excluído com sucesso.`;
+      deleted = true;
+    } catch (error) {
+      console.error('Erro ao excluir usuário:', error);
+      deleteError.value = getErrorMessage(error, 'Não foi possível excluir o usuário.');
+    } finally {
+      saving.value = false;
+    }
+
+    if (deleted) {
+      userToDelete.value = null;
+      deleteDialog.value = false;
     }
   }
 }
@@ -271,7 +297,7 @@ onMounted(loadUsers);
                     :edit-pressed="selectedUser?.id === user.id"
                     :disabled="saving"
                     @edit="selectUser(user)"
-                    @delete="deleteUser(user)"
+                    @delete="requestDeleteUser(user)"
                   />
                 </template>
               </div>
@@ -358,6 +384,16 @@ onMounted(loadUsers);
       </div>
     </template>
   </AdminPageShell>
+  <ConfirmActionDialog
+    :model-value="deleteDialog"
+    title="Excluir usuário?"
+    :message="deleteUserMessage"
+    confirm-text="Excluir"
+    :loading="saving"
+    :error="deleteError"
+    @update:model-value="updateDeleteDialog"
+    @confirm="confirmDeleteUser"
+  />
 </template>
 
 <style scoped>

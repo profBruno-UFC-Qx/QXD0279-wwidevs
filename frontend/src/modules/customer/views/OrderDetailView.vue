@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import ConfirmActionDialog from '../../../components/ConfirmActionDialog.vue';
 import { orderService } from '../../../services/order.service';
 import type { OrderRecord } from '../../../types/order';
 import { getErrorMessage } from '../../../utils/error-message';
@@ -46,20 +47,21 @@ const showCancelMessage = ref(false);
 const canCancel = computed(() => order.value?.status === 'PENDING');
 
 async function cancelOrder() {
-  if (!order.value) return;
-  cancelling.value = true;
-  cancelError.value = '';
+  if (order.value && !cancelling.value) {
+    cancelling.value = true;
+    cancelError.value = '';
 
-  try {
-    await orderService.cancel(order.value.id);
-    order.value.status = 'CANCELLED';
-    cancelDialog.value = false;
-    showCancelMessage.value = true;
-  } catch (error) {
-    console.error('Erro ao cancelar pedido:', error);
-    cancelError.value = getErrorMessage(error, 'Não foi possível cancelar o pedido.');
-  } finally {
-    cancelling.value = false;
+    try {
+      await orderService.cancel(order.value.id);
+      order.value.status = 'CANCELLED';
+      cancelDialog.value = false;
+      showCancelMessage.value = true;
+    } catch (error) {
+      console.error('Erro ao cancelar pedido:', error);
+      cancelError.value = getErrorMessage(error, 'Não foi possível cancelar o pedido.');
+    } finally {
+      cancelling.value = false;
+    }
   }
 }
 
@@ -119,29 +121,16 @@ onMounted(loadOrder);
       </v-btn>
     </template>
 
-    <v-dialog v-model="cancelDialog" max-width="420" :persistent="cancelling">
-      <v-card rounded="0" class="pa-4" color="#140e08">
-        <v-card-title class="px-0">Cancelar pedido?</v-card-title>
-        <v-card-text class="px-0">
-          Essa ação não pode ser desfeita. Só é possível cancelar enquanto o pedido
-          ainda não entrou em preparo.
-        </v-card-text>
-
-        <v-alert v-if="cancelError" type="error" variant="tonal" density="compact" class="mb-3">
-          {{ cancelError }}
-        </v-alert>
-
-        <v-card-actions class="px-0">
-          <v-spacer />
-          <v-btn variant="text" :disabled="cancelling" @click="cancelDialog = false">
-            Voltar
-          </v-btn>
-          <v-btn color="error" variant="flat" :loading="cancelling" @click="cancelOrder">
-            Sim, cancelar
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <ConfirmActionDialog
+      v-model="cancelDialog"
+      title="Cancelar pedido?"
+      message="Essa ação não pode ser desfeita. Só é possível cancelar enquanto o pedido ainda não entrou em preparo."
+      confirm-text="Sim, cancelar"
+      cancel-text="Voltar"
+      :loading="cancelling"
+      :error="cancelError"
+      @confirm="cancelOrder"
+    />
 
     <v-snackbar v-model="showCancelMessage" color="success" timeout="3000">
       <div class="text-center w-100">Pedido cancelado.</div>

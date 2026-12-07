@@ -4,6 +4,8 @@ import { productService, type ProductPayload } from '../../../services/product.s
 import { categoryService } from '../../../services/category.service';
 import type { Category } from '../../../types/category';
 import type { Product } from '../../../types/product';
+import ConfirmActionDialog from '../../../components/ConfirmActionDialog.vue';
+import { getErrorMessage } from '../../../utils/error-message';
 import AdminPageShell from '../components/AdminPageShell.vue';
 import ProductList from '../components/ProductList.vue';
 import ProductFormDialog from '../components/ProductFormDialog.vue';
@@ -11,6 +13,10 @@ import ProductFormDialog from '../components/ProductFormDialog.vue';
 const products = ref<Product[]>([]);
 const categories = ref<Category[]>([]);
 const editingProduct = ref<Product | null>(null);
+const productToDelete = ref<Product | null>(null);
+const deleteDialog = ref(false);
+const deletingProduct = ref(false);
+const deleteError = ref('');
 const loading = ref(false);
 const currentPage = ref(1);
 const pageSize = 5;
@@ -19,6 +25,11 @@ const totalProducts = ref(0);
 
 const countLabel = computed(() =>
   totalProducts.value === 1 ? 'Produto (1)' : `Produtos (${totalProducts.value})`
+);
+const deleteProductMessage = computed(() =>
+  productToDelete.value
+    ? `Deseja excluir "${productToDelete.value.name}"? Esta ação não pode ser desfeita.`
+    : '',
 );
 
 function applyProductPage(result: Awaited<ReturnType<typeof productService.getPaginated>>) {
@@ -63,11 +74,36 @@ async function saveProduct(payload: ProductPayload) {
   await loadData();
 }
 
-async function deleteProduct(product: Product) {
-  if (window.confirm(`Excluir "${product.name}"?`)) {
-    await productService.remove(product.id);
-    if (editingProduct.value?.id === product.id) editingProduct.value = null;
-    await loadData();
+function requestDeleteProduct(product: Product) {
+  if (!deletingProduct.value) {
+    productToDelete.value = product;
+    deleteError.value = '';
+    deleteDialog.value = true;
+  }
+}
+
+async function confirmDeleteProduct() {
+  const product = productToDelete.value;
+  if (product && !deletingProduct.value) {
+    deletingProduct.value = true;
+    deleteError.value = '';
+    let deleted = false;
+    try {
+      await productService.remove(product.id);
+      deleted = true;
+    } catch (error) {
+      console.error('Erro ao excluir produto:', error);
+      deleteError.value = getErrorMessage(error, 'Não foi possível excluir o produto.');
+    } finally {
+      deletingProduct.value = false;
+    }
+
+    if (deleted) {
+      if (editingProduct.value?.id === product.id) editingProduct.value = null;
+      productToDelete.value = null;
+      deleteDialog.value = false;
+      await loadData();
+    }
   }
 }
 
@@ -88,7 +124,7 @@ onMounted(loadData);
         :products="products"
         :loading="loading"
         @edit="editingProduct = $event"
-        @delete="deleteProduct"
+        @delete="requestDeleteProduct"
       />
       <v-pagination
         v-if="pageCount > 1"
@@ -113,4 +149,13 @@ onMounted(loadData);
       />
     </template>
   </AdminPageShell>
+  <ConfirmActionDialog
+    v-model="deleteDialog"
+    title="Excluir produto?"
+    :message="deleteProductMessage"
+    confirm-text="Excluir"
+    :loading="deletingProduct"
+    :error="deleteError"
+    @confirm="confirmDeleteProduct"
+  />
 </template>
