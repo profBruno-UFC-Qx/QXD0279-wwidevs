@@ -1,0 +1,114 @@
+<script setup lang="ts">
+import type { Product } from '../../../types/product';
+import AdminItemActions from './AdminItemActions.vue';
+
+defineProps<{
+  products: Product[];
+  loading: boolean;
+}>();
+
+defineEmits<{
+  edit: [product: Product];
+  delete: [product: Product];
+}>();
+
+function formatPrice(price: number) {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(Number(price));
+}
+</script>
+
+<template>
+  <v-progress-linear v-if="loading" indeterminate color="primary" height="2" />
+  <div class="product-list">
+    <article v-for="product in products" :key="product.id" class="product-row">
+      <v-img
+        :src="product.imageUrl || 'https://placehold.co/70x70/24180f/f5f0e8?text=Pizza'"
+        :alt="product.name"
+        width="38"
+        height="38"
+        cover
+        class="rounded-sm"
+      />
+      <div class="product-info">
+        <strong>{{ product.name }}</strong>
+        <span>
+          {{ formatPrice(product.price) }}
+          <template v-if="product.stockQuantity !== null"> · Estoque: {{ product.stockQuantity }}</template>
+          <template v-else> · Sem controle de estoque</template>
+        </span>
+      </div>
+      <div class="d-flex align-center ga-1">
+        <v-chip
+          :color="product.active ? 'success' : 'error'"
+          variant="tonal"
+          size="x-small"
+          class="status-chip"
+        >
+          {{ product.active ? 'Ativo' : 'Inativo' }}
+        </v-chip>
+        <AdminItemActions
+          :item-name="product.name"
+          edit-color="#b29473"
+          @edit="$emit('edit', product)"
+          @delete="$emit('delete', product)"
+        />
+      </div>
+    </article>
+  </div>
+</template>
+
+<style scoped>
+.product-row {
+  height: 52px;
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 16px;
+  border-bottom: 1px solid #2d2116;
+}
+
+.product-row:last-child {
+  border-bottom: 0;
+}
+
+.product-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.product-info strong {
+  font-size: 12px;
+  color: #fbf7f1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-info span {
+  margin-top: 4px;
+  color: #f5a623;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  min-width: 54px;
+  justify-content: center;
+}
+
+@media (max-width: 520px) {
+  .product-row {
+    height: auto;
+    min-height: 52px;
+  }
+}
+</style>
